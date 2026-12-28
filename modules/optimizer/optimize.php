@@ -23,6 +23,21 @@ set_time_limit(3 * 60 * 60);
 include_once("./load_settings.php");
 include_once(DIR_MODULES . "optimizer/optimizer.class.php");
 
+$site_lang = defined('SETTINGS_SITE_LANGUAGE') ? strtolower((string)SETTINGS_SITE_LANGUAGE) : 'en';
+if ($site_lang === 'ua') {
+    $site_lang = 'uk';
+}
+if (file_exists(ROOT . 'languages/optimizer_' . $site_lang . '.php')) {
+    include_once(ROOT . 'languages/optimizer_' . $site_lang . '.php');
+}
+if (file_exists(ROOT . 'languages/optimizer_default.php')) {
+    include_once(ROOT . 'languages/optimizer_default.php');
+}
+$locale_js = str_replace('_', '-', $site_lang);
+if ($locale_js === '') {
+    $locale_js = 'ru';
+}
+
 $IS_WEB = isset($_SERVER['REQUEST_METHOD']);
 $RULE_ID = 0;
 
@@ -37,7 +52,7 @@ if ($IS_WEB) {
 
     if ($auth_required && empty($session->data['AUTHORIZED'])) {
         header('HTTP/1.0 403 Forbidden');
-        echo 'Authentication required';
+        echo optimizer_text('OPTIMIZER_AUTH_REQUIRED', 'Authentication required');
         exit;
     }
 
@@ -100,13 +115,30 @@ if (!$IS_WEB) {
 // ---------------------------------------------------------------------------
 //  Web mode: page shell
 // ---------------------------------------------------------------------------
-$page_title = $RULE_ID ? 'One rule optimization' : 'History optimization';
+$page_title = $RULE_ID ? optimizer_text('OPTIMIZER_PAGE_ONE_RULE', 'One rule optimization') : optimizer_text('OPTIMIZER_PAGE_HISTORY', 'History optimization');
+$js_l = array(
+    'started' => optimizer_text('OPTIMIZER_STARTED', 'Started:'),
+    'rule_created' => optimizer_text('OPTIMIZER_RULE_CREATED', 'Rule created: {title} ({total} records)'),
+    'analyzed' => optimizer_text('OPTIMIZER_ANALYZED', 'Analyzed: properties {properties}, records {records}, new rules {rules}'),
+    'stage_counter' => optimizer_text('OPTIMIZER_STAGE_COUNTER', 'stage {n}/4'),
+    'stage_log' => optimizer_text('OPTIMIZER_STAGE_LOG', '{from} .. {to} | step {interval} c | {values} → ~{target}'),
+    'done' => optimizer_text('OPTIMIZER_DONE', 'Done'),
+    'completed' => optimizer_text('OPTIMIZER_COMPLETED', 'Optimization completed'),
+    'summary_props_prefix' => optimizer_text('OPTIMIZER_SUMMARY_PROPS_PREFIX', 'Properties checked:'),
+    'summary_props_middle' => optimizer_text('OPTIMIZER_SUMMARY_PROPS_MIDDLE', 'changed:'),
+    'summary_records_prefix' => optimizer_text('OPTIMIZER_SUMMARY_RECORDS_PREFIX', 'Records removed:'),
+    'summary_records_change' => optimizer_text('OPTIMIZER_SUMMARY_RECORDS_CHANGE', '({before} → {after}, minus {percent}%)'),
+    'summary_time_prefix' => optimizer_text('OPTIMIZER_SUMMARY_TIME_PREFIX', 'Execution time:'),
+    'summary_hint' => optimizer_text('OPTIMIZER_SUMMARY_HINT', 'Window can be closed. The list of rules will be updated after page reload.'),
+    'error' => optimizer_text('OPTIMIZER_ERROR', 'Error'),
+    'error_hint' => optimizer_text('OPTIMIZER_ERROR_HINT', 'Data may have been partially processed. Details in the log above.'),
+);
 ?><!DOCTYPE html>
-<html lang="ru">
+<html lang="<?= htmlspecialchars($site_lang, ENT_QUOTES, 'UTF-8') ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Optimizer</title>
+<title><?= htmlspecialchars(optimizer_text('OPTIMIZER_TITLE', 'Optimizer'), ENT_QUOTES, 'UTF-8') ?></title>
 <style>
 :root{
   --bg:#f5f6f8; --card:#fff; --line:#e2e5ea; --text:#1f2430; --muted:#6b7280;
@@ -171,7 +203,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px;user-select:none}
     <div class="timer" id="timer">00:00</div>
   </div>
 
-  <div class="phase" id="phase">Running…</div>
+  <div class="phase" id="phase"><?= htmlspecialchars(optimizer_text('OPTIMIZER_RUNNING', 'Running…'), ENT_QUOTES, 'UTF-8') ?></div>
   <div class="bar" id="bar"><i></i></div>
   <div class="pos">
     <span class="cur" id="cur">&nbsp;</span>
@@ -180,22 +212,22 @@ summary{cursor:pointer;color:var(--muted);font-size:12px;user-select:none}
 </div>
 
 <div class="tiles" id="tiles">
-  <div class="tile"><b id="t_props">0</b><span>Properties processed</span></div>
-  <div class="tile"><b id="t_before">0</b><span>Before</span></div>
-  <div class="tile"><b id="t_after">0</b><span>After</span></div>
-  <div class="tile ok"><b id="t_removed">0</b><span>Removed</span></div>
+  <div class="tile"><b id="t_props">0</b><span><?= htmlspecialchars(optimizer_text('OPTIMIZER_TILE_PROPERTIES', 'Properties processed'), ENT_QUOTES, 'UTF-8') ?></span></div>
+  <div class="tile"><b id="t_before">0</b><span><?= htmlspecialchars(optimizer_text('OPTIMIZER_BEFORE', 'Before'), ENT_QUOTES, 'UTF-8') ?></span></div>
+  <div class="tile"><b id="t_after">0</b><span><?= htmlspecialchars(optimizer_text('OPTIMIZER_AFTER', 'After'), ENT_QUOTES, 'UTF-8') ?></span></div>
+  <div class="tile ok"><b id="t_removed">0</b><span><?= htmlspecialchars(optimizer_text('OPTIMIZER_REMOVED', 'Removed'), ENT_QUOTES, 'UTF-8') ?></span></div>
 </div>
 
 <div class="card">
   <table>
     <thead><tr>
-      <th>Property</th><th>Mode</th><th class="n">Before</th><th class="n">After</th>
-      <th class="n">Removed</th><th style="width:22%">Compression</th>
+      <th><?= htmlspecialchars(optimizer_text('OPTIMIZER_PROPERTY', 'Property'), ENT_QUOTES, 'UTF-8') ?></th><th><?= htmlspecialchars(optimizer_text('OPTIMIZER_MODE', 'Mode'), ENT_QUOTES, 'UTF-8') ?></th><th class="n"><?= htmlspecialchars(optimizer_text('OPTIMIZER_BEFORE', 'Before'), ENT_QUOTES, 'UTF-8') ?></th><th class="n"><?= htmlspecialchars(optimizer_text('OPTIMIZER_AFTER', 'After'), ENT_QUOTES, 'UTF-8') ?></th>
+      <th class="n"><?= htmlspecialchars(optimizer_text('OPTIMIZER_REMOVED', 'Removed'), ENT_QUOTES, 'UTF-8') ?></th><th style="width:22%"><?= htmlspecialchars(optimizer_text('OPTIMIZER_COMPRESSION', 'Compression'), ENT_QUOTES, 'UTF-8') ?></th>
     </tr></thead>
-    <tbody id="rows"><tr id="norows"><td colspan="6" class="empty">No changes yet…</td></tr></tbody>
+    <tbody id="rows"><tr id="norows"><td colspan="6" class="empty"><?= htmlspecialchars(optimizer_text('OPTIMIZER_NO_CHANGES', 'No changes yet…'), ENT_QUOTES, 'UTF-8') ?></td></tr></tbody>
   </table>
   <details>
-    <summary>Detailed log</summary>
+    <summary><?= htmlspecialchars(optimizer_text('OPTIMIZER_DETAILED_LOG', 'Detailed log'), ENT_QUOTES, 'UTF-8') ?></summary>
     <div id="log"></div>
   </details>
 </div>
@@ -203,14 +235,20 @@ summary{cursor:pointer;color:var(--muted);font-size:12px;user-select:none}
 <div id="final"></div>
 
 <script>
+var L = <?= json_encode($js_l, JSON_UNESCAPED_UNICODE) ?>;
+function ot(k, v) {
+  var s = L[k] || k;
+  if (v) { for (var x in v) { s = s.replace('{' + x + '}', v[x]); } }
+  return s;
+}
 (function () {
   var started = Date.now(), finished = false;
   var totalBefore = 0, totalAfter = 0, totalRemoved = 0, doneProps = 0;
   var curItem = '', stageNo = 0;
   var $ = function (id) { return document.getElementById(id); };
-  var nf = function (n) { return (n || 0).toLocaleString('ru-RU'); };
+  var nf = function (n) { return (n || 0).toLocaleString('<?= htmlspecialchars($locale_js, ENT_QUOTES, 'UTF-8') ?>'); };
 
-  $('started').textContent = 'Started: ' + new Date().toLocaleTimeString('ru-RU');
+  $('started').textContent = ot('started') + ' ' + new Date().toLocaleTimeString('<?= htmlspecialchars($locale_js, ENT_QUOTES, 'UTF-8') ?>');
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function tick() {
@@ -288,19 +326,17 @@ summary{cursor:pointer;color:var(--muted);font-size:12px;user-select:none}
         break;
 
       case 'rule':
-        log('+ rule created: ' + d.title + ' (' + nf(d.total) + ' records)');
+        log(ot('rule_created', {title: d.title, total: nf(d.total)}));
         break;
 
       case 'analyzed':
-        log('Analyzed: properties ' + nf(d.properties) + ', records ' + nf(d.records) +
-            ', new rules ' + nf(d.rules_added));
+        log(ot('analyzed', {properties: nf(d.properties), records: nf(d.records), rules: nf(d.rules_added)}));
         break;
 
       case 'stage':
         stageNo++;
-        if (curItem) { $('cur').textContent = curItem + '  — stage ' + stageNo + '/4'; }
-        log('  ' + d.from + ' .. ' + d.to + ' | step ' + d.interval + ' c | ' +
-            nf(d.values) + ' → ~' + nf(d.target));
+        if (curItem) { $('cur').textContent = curItem + '  — ' + ot('stage_counter', {n: stageNo}); }
+        log('  ' + ot('stage_log', {from: d.from, to: d.to, interval: d.interval, values: nf(d.values), target: nf(d.target)}));
         break;
 
       case 'log':
@@ -316,8 +352,8 @@ summary{cursor:pointer;color:var(--muted);font-size:12px;user-select:none}
         finished = true;
         $('bar').firstChild.style.width = '100%';
         $('final').innerHTML =
-          '<div class="card final err"><h2>Error</h2><div id="emsg"></div>' +
-          '<div class="hint">Data may have been partially processed. Details in the log above.</div></div>';
+          '<div class="card final err"><h2>' + ot('error') + '</h2><div id="emsg"></div>' +
+          '<div class="hint">' + ot('error_hint') + '</div></div>';
         $('emsg').textContent = d.text;
         break;
 
@@ -326,19 +362,17 @@ summary{cursor:pointer;color:var(--muted);font-size:12px;user-select:none}
         tick();
         $('bar').className = 'bar done';
         $('bar').firstChild.style.width = '100%';
-        $('phase').textContent = 'Done';
+        $('phase').textContent = ot('done');
         $('cur').innerHTML = '&nbsp;';
         var secs = Math.round((Date.now() - started) / 1000);
         var pct = totalBefore > 0 ? Math.round(totalRemoved * 100 / totalBefore) : 0;
+        var extra = totalBefore > 0 ? ' ' + ot('summary_records_change', {before: nf(totalBefore), after: nf(totalAfter), percent: pct}) : '';
         $('final').innerHTML =
-          '<div class="card final"><h2>Optimization completed</h2>' +
-          '<div>Properties checked: <b>' + nf(d.properties) + '</b>, changed: <b>' + nf(d.changed) + '</b>.</div>' +
-          '<div>Records removed: <b>' + nf(d.removed) + '</b>' +
-          (totalBefore > 0 ? ' (' + nf(totalBefore) + ' → ' + nf(totalAfter) + ', minus ' + pct + '%)' : '') +
-          '.</div>' +
-          '<div>Execution time: <b>' + $('timer').textContent + '</b>' +
-          (secs > 0 ? '' : '') + '.</div>' +
-          '<div class="hint">Window can be closed. The list of rules will be updated after page reload.</div>' +
+          '<div class="card final"><h2>' + ot('completed') + '</h2>' +
+          '<div>' + ot('summary_props_prefix') + ' <b>' + nf(d.properties) + '</b>, ' + ot('summary_props_middle') + ' <b>' + nf(d.changed) + '</b>.</div>' +
+          '<div>' + ot('summary_records_prefix') + ' <b>' + nf(d.removed) + '</b>' + extra + '.</div>' +
+          '<div>' + ot('summary_time_prefix') + ' <b>' + $('timer').textContent + '</b>.</div>' +
+          '<div class="hint">' + ot('summary_hint') + '</div>' +
           '</div>';
         break;
     }
@@ -384,7 +418,7 @@ try {
 
     $optimizer->optimizeAll($RULE_ID);
 } catch (Throwable $e) {
-    DebMes('Optimization failed: ' . $e->getMessage(), 'optimizer');
+    DebMes(optimizer_text('OPTIMIZER_LOG_FAILED', 'Optimization failed: {error}', array('error' => $e->getMessage())), 'optimizer');
     opt_event('error', array('text' => get_class($e) . ': ' . $e->getMessage()));
 }
 

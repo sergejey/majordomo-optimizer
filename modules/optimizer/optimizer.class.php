@@ -11,6 +11,50 @@
  */
 //
 //
+
+if (!function_exists('optimizer_load_language')) {
+    /**
+     * Loads the module dictionary on demand for CLI/API contexts.
+     */
+    function optimizer_load_language()
+    {
+        static $loaded = false;
+        if ($loaded) {
+            return;
+        }
+        $loaded = true;
+        if (!defined('ROOT')) {
+            return;
+        }
+        $lang = defined('SETTINGS_SITE_LANGUAGE') ? strtolower((string)SETTINGS_SITE_LANGUAGE) : '';
+        if ($lang === 'ua') {
+            $lang = 'uk';
+        }
+        if ($lang !== '' && file_exists(ROOT . 'languages/optimizer_' . $lang . '.php')) {
+            include_once(ROOT . 'languages/optimizer_' . $lang . '.php');
+        }
+        if (file_exists(ROOT . 'languages/optimizer_default.php')) {
+            include_once(ROOT . 'languages/optimizer_default.php');
+        }
+    }
+}
+
+if (!function_exists('optimizer_text')) {
+    /**
+     * Localized module text with English fallback and {placeholder} replacement.
+     */
+    function optimizer_text($key, $default = '', $vars = array())
+    {
+        optimizer_load_language();
+        $name = 'LANG_' . $key;
+        $text = defined($name) ? constant($name) : $default;
+        foreach ($vars as $k => $v) {
+            $text = str_replace('{' . $k . '}', $v, $text);
+        }
+        return $text;
+    }
+}
+
 class optimizer extends module
 {
     /**
@@ -50,7 +94,7 @@ class optimizer extends module
     public function __construct()
     {
         $this->name = "optimizer";
-        $this->title = "Optimizer";
+        $this->title = optimizer_text('OPTIMIZER_TITLE', 'Optimizer');
         $this->module_category = "<#LANG_SECTION_SYSTEM#>";
         // parent::__construct() only contains the PHP4-constructor shim,
         // there is nothing to inherit here.
@@ -335,7 +379,7 @@ class optimizer extends module
         $total = count($pvalues);
         $grand_total = 0;
 
-        $this->report('phase', array('text' => 'History analysis', 'total' => $total));
+        $this->report('phase', array('text' => optimizer_text('OPTIMIZER_PHASE_ANALYSIS', 'History analysis'), 'total' => $total));
 
         for ($i = 0; $i < $total; $i++) {
             $value_id = (int)$pvalues[$i]['VALUE_ID'];
@@ -412,7 +456,7 @@ class optimizer extends module
             $unsortedData = SQLSelectOne("SELECT COUNT(*) AS TOTAL FROM phistory WHERE " . $this->orphanCondition('phistory'));
             $unsorted = is_array($unsortedData) ? (int)$unsortedData['TOTAL'] : 0;
             if ($unsorted > 0) {
-                $records[] = array('CLASS' => 'Unknown', 'PROPERTY' => 'Unknown', 'OBJECT' => '', 'TOTAL' => $unsorted);
+                $records[] = array('CLASS' => optimizer_text('OPTIMIZER_UNKNOWN', 'Unknown'), 'PROPERTY' => optimizer_text('OPTIMIZER_UNKNOWN', 'Unknown'), 'OBJECT' => '', 'TOTAL' => $unsorted);
                 $grand_total += $unsorted;
             }
         }
@@ -493,18 +537,18 @@ class optimizer extends module
             return 0;
         }
 
-        $this->report('phase', array('text' => 'Clearing orphaned history records'));
-        $this->trace("Se searching for orphaned history records.");
+        $this->report('phase', array('text' => optimizer_text('OPTIMIZER_PHASE_ORPHANS', 'Clearing orphaned history records')));
+        $this->trace(optimizer_text('OPTIMIZER_LOG_ORPHAN_SEARCH', 'Searching for orphaned history records.'));
 
         $tmp = SQLSelectOne("SELECT COUNT(*) AS TOTAL FROM phistory WHERE " . $this->orphanCondition('phistory'));
         $total = is_array($tmp) ? (int)$tmp['TOTAL'] : 0;
 
-        $this->trace("Orphaned history records found: $total");
+        $this->trace(optimizer_text('OPTIMIZER_LOG_ORPHAN_FOUND', 'Orphaned history records found: {n}', array('n' => $total)));
 
         if ($total > 0) {
             SQLExec("DELETE FROM phistory WHERE " . $this->orphanCondition('phistory'));
-            $this->trace("Orphaned history records deleted");
-            DebMes('Total unsorted: ' . $total . ' deleted', 'optimizer');
+            $this->trace(optimizer_text('OPTIMIZER_LOG_ORPHAN_DELETED', 'Orphaned history records deleted'));
+            DebMes(optimizer_text('OPTIMIZER_LOG_UNSORTED_DELETED', 'Total unsorted: {n} deleted', array('n' => $total)), 'optimizer');
             $this->tablesToOptimize['phistory'] = 1;
         }
 
@@ -524,7 +568,7 @@ class optimizer extends module
      */
     function optimizeAll($id = 0, $object = '', $property = '')
     {
-        DebMes('Starting optimization procedure', 'optimizer');
+        DebMes(optimizer_text('OPTIMIZER_LOG_START', 'Starting optimization procedure'), 'optimizer');
         set_time_limit(0);
 
         $this->getConfig();
@@ -560,8 +604,8 @@ class optimizer extends module
         }
 
         if (!count($rules)) {
-            DebMes('No optimization rules defined', 'optimizer');
-            $this->report('warning', array('text' => 'No optimization rules defined'));
+            DebMes(optimizer_text('OPTIMIZER_NO_RULES', 'No optimization rules defined'), 'optimizer');
+            $this->report('warning', array('text' => optimizer_text('OPTIMIZER_NO_RULES', 'No optimization rules defined')));
         }
 
         // STEP 2 -- optimize values in time
@@ -581,7 +625,7 @@ class optimizer extends module
         $total = count($values);
         $changed_properties = 0;
 
-        $this->report('phase', array('text' => 'Optimizing history', 'total' => $total));
+        $this->report('phase', array('text' => optimizer_text('OPTIMIZER_PHASE_OPTIMIZING', 'Optimizing history'), 'total' => $total));
 
         for ($i = 0; $i < $total; $i++) {
             $this->report('scan', array(
@@ -611,12 +655,12 @@ class optimizer extends module
             $history_table = $this->getHistoryTable($value_id);
             $item_title = $this->valueTitle($values[$i]);
 
-            $this->trace('Property ' . $item_title . ' (rule: ' . $key . ')');
-            DebMes('Processing ' . $values[$i]['OTITLE'] . " (" . $key . ")", 'optimizer');
+            $this->trace(optimizer_text('OPTIMIZER_LOG_PROPERTY', 'Property {title} (rule: {rule})', array('title' => $item_title, 'rule' => $key)));
+            DebMes(optimizer_text('OPTIMIZER_LOG_PROCESSING', 'Processing {title} ({rule})', array('title' => $values[$i]['OTITLE'], 'rule' => $key)), 'optimizer');
 
             $tmp = SQLSelectOne("SELECT COUNT(*) AS TOTAL FROM `$history_table` WHERE VALUE_ID = " . $value_id);
             $total_before = is_array($tmp) ? (int)$tmp['TOTAL'] : 0;
-            DebMes('Before optimizing: ' . $total_before, 'optimizer');
+            DebMes(optimizer_text('OPTIMIZER_LOG_BEFORE_OPTIMIZING', 'Before optimizing: {n}', array('n' => $total_before)), 'optimizer');
 
             if ($total_before == 0) {
                 continue;
@@ -633,8 +677,8 @@ class optimizer extends module
             ));
 
             if (isset($rule['keep'])) {
-                $this->trace("  removing records older than " . (int)$rule['keep'] . " days");
-                DebMes(" removing old (" . (int)$rule['keep'] . ")", 'optimizer');
+                $this->trace('  ' . optimizer_text('OPTIMIZER_LOG_REMOVE_OLD', 'removing records older than {days} days', array('days' => (int)$rule['keep'])));
+                DebMes(optimizer_text('OPTIMIZER_LOG_REMOVING_OLD', 'removing old ({days})', array('days' => (int)$rule['keep'])), 'optimizer');
                 SQLExec("DELETE FROM `$history_table`
                           WHERE VALUE_ID = " . $value_id . "
                             AND TO_DAYS(NOW()) - TO_DAYS(ADDED) >= " . (int)$rule['keep']);
@@ -650,30 +694,30 @@ class optimizer extends module
                                       LIMIT 1");
 
                 if (!is_array($tmp) || $tmp['TS'] === null) {
-                    $this->trace("  no data, skipping");
+                    $this->trace('  ' . optimizer_text('OPTIMIZER_LOG_NO_DATA', 'no data, skipping'));
                     continue;
                 }
 
                 $start = (int)$tmp['TS'];
 
-                $this->trace("  period: older than a month");
+                $this->trace('  ' . optimizer_text('OPTIMIZER_LOG_PERIOD_MONTH', 'period: older than a month'));
                 $end = time() - 30 * 24 * 60 * 60; // month and older
                 $interval = 2 * 60 * 60;           // two-hours interval
                 $this->optimizeHistoryData($value_id, $rule['optimize'], $interval, $start, $end);
 
-                $this->trace("  period: older than a week");
+                $this->trace('  ' . optimizer_text('OPTIMIZER_LOG_PERIOD_WEEK', 'period: older than a week'));
                 $start = $end + 1;
                 $end = time() - 7 * 24 * 60 * 60;  // week and older
                 $interval = 1 * 60 * 60;           // one-hour interval
                 $this->optimizeHistoryData($value_id, $rule['optimize'], $interval, $start, $end);
 
-                $this->trace("  period: older than a day");
+                $this->trace('  ' . optimizer_text('OPTIMIZER_LOG_PERIOD_DAY', 'period: older than a day'));
                 $start = $end + 1;
                 $end = time() - 1 * 24 * 60 * 60;  // day and older
                 $interval = 20 * 60;               // 20 minutes interval
                 $this->optimizeHistoryData($value_id, $rule['optimize'], $interval, $start, $end);
 
-                $this->trace("  period: older than an hour");
+                $this->trace('  ' . optimizer_text('OPTIMIZER_LOG_PERIOD_HOUR', 'period: older than an hour'));
                 $start = $end + 1;
                 $end = time() - 1 * 60 * 60;       // 1 hour and older
                 $interval = 3 * 60;                // 3 minutes interval
@@ -684,9 +728,9 @@ class optimizer extends module
             $tmp = SQLSelectOne("SELECT COUNT(*) AS TOTAL FROM `$history_table` WHERE VALUE_ID = " . $value_id);
             $total_after = is_array($tmp) ? (int)$tmp['TOTAL'] : 0;
 
-            $this->trace("  total: " . $total_before . " -> " . $total_after);
+            $this->trace('  ' . optimizer_text('OPTIMIZER_LOG_TOTAL', 'total: {before} -> {after}', array('before' => $total_before, 'after' => $total_after)));
             $total_records_removed += ($total_before - $total_after);
-            DebMes('After optimizing: ' . $total_after, 'optimizer');
+            DebMes(optimizer_text('OPTIMIZER_LOG_AFTER_OPTIMIZING', 'After optimizing: {n}', array('n' => $total_after)), 'optimizer');
 
             if ($total_before != $total_after) {
                 $changed_properties++;
@@ -703,26 +747,26 @@ class optimizer extends module
             ));
         }
 
-        DebMes('Optimization done. Total removed: ' . $total_records_removed, 'optimizer');
+        DebMes(optimizer_text('OPTIMIZER_LOG_DONE_TOTAL', 'Optimization done. Total removed: {n}', array('n' => $total_records_removed)), 'optimizer');
 
         // defragment every touched table exactly once
         $this->report('phase', array(
-            'text' => 'Tables defragmentation',
+            'text' => optimizer_text('OPTIMIZER_PHASE_DEFRAG', 'Tables defragmentation'),
             'total' => count($this->tablesToOptimize),
         ));
         foreach (array_keys($this->tablesToOptimize) as $table) {
-            $this->trace("Defgragmenting " . $table);
+            $this->trace(optimizer_text('OPTIMIZER_LOG_DEFRAG', 'Defragmenting {table}', array('table' => $table)));
             SQLExec("OPTIMIZE TABLE `" . $table . "`");
         }
         $this->tablesToOptimize = array();
 
-        $this->report('phase', array('text' => 'Service cleanup'));
-        $this->trace("Removing old messages");
+        $this->report('phase', array('text' => optimizer_text('OPTIMIZER_PHASE_CLEANUP', 'Service cleanup')));
+        $this->trace(optimizer_text('OPTIMIZER_LOG_OLD_MESSAGES', 'Removing old messages'));
         SQLExec("DELETE FROM shouts WHERE TO_DAYS(NOW())-TO_DAYS(ADDED)>7");
 
         $keep_cached = (int)$this->config['KEEP_CACHED'];
         if ($keep_cached > 0) {
-            $this->trace("Removing old cached files");
+            $this->trace(optimizer_text('OPTIMIZER_LOG_OLD_CACHE', 'Removing old cached files'));
             $deleted = 0;
             $cache_dir = ROOT . 'cms/cached';
             if (is_dir($cache_dir)) {
@@ -736,10 +780,10 @@ class optimizer extends module
                     }
                 }
             }
-            $this->trace("Cached files removed: " . $deleted);
+            $this->trace(optimizer_text('OPTIMIZER_LOG_CACHE_REMOVED', 'Cached files removed: {n}', array('n' => $deleted)));
         }
 
-        $this->trace("Done. Total removed: " . $total_records_removed);
+        $this->trace(optimizer_text('OPTIMIZER_LOG_ALL_DONE', 'Done. Total removed: {n}', array('n' => $total_records_removed)));
 
         $this->report('done', array(
             'removed' => $total_records_removed,
@@ -787,7 +831,7 @@ class optimizer extends module
                                 AND ADDED <= '" . $endDate . "'");
         $totalValues = is_array($tmp) ? (int)$tmp['TOTAL'] : 0;
 
-        $this->trace("    records for period: " . $totalValues);
+        $this->trace('    ' . optimizer_text('OPTIMIZER_LOG_PERIOD_RECORDS', 'records for period: {n}', array('n' => $totalValues)));
 
         if ($totalValues < 2) {
             return 0;
@@ -796,7 +840,7 @@ class optimizer extends module
         $optimalValues = (int)round(($end - $start) / $interval);
 
         if ($totalValues <= ($optimalValues + 50)) {
-            $this->trace("    already optimal (" . $totalValues . " ~ " . $optimalValues . "), skipping");
+            $this->trace('    ' . optimizer_text('OPTIMIZER_LOG_ALREADY_OPTIMAL', 'already optimal ({values} ~ {optimal}), skipping', array('values' => $totalValues, 'optimal' => $optimalValues)));
             return 0;
         }
 
@@ -887,12 +931,11 @@ class optimizer extends module
             $start += $interval;
         }
 
-        $this->trace("    removed: $totalRemoved");
+        $this->trace('    ' . optimizer_text('OPTIMIZER_LOG_REMOVED_STAGE', 'removed: {n}', array('n' => $totalRemoved)));
         if ($totalRemoved > 0) {
             // one log line per stage that actually did something,
             // instead of four lines per property regardless of the result
-            DebMes("Interval " . $beginDate . " .. " . $endDate
-                . " (every " . $interval . "s): removed " . $totalRemoved, 'optimizer');
+            DebMes(optimizer_text('OPTIMIZER_LOG_INTERVAL', 'Interval {from} .. {to} (every {interval}s): removed {removed}', array('from' => $beginDate, 'to' => $endDate, 'interval' => $interval, 'removed' => $totalRemoved)), 'optimizer');
         }
         $this->report('stage_done', array('removed' => $totalRemoved));
 
