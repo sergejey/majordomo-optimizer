@@ -70,6 +70,15 @@ Non-numeric history (on/off, text, ...) is always compacted with LAST, its value
 	'OPTIMIZER_LOG_PERIOD_RECORDS' => 'records for period: {n}',
 	'OPTIMIZER_LOG_ALREADY_OPTIMAL' => 'already optimal ({values} ~ {optimal}), skipping',
 	'OPTIMIZER_LOG_REMOVED_STAGE' => 'removed: {n}',
+	'OPTIMIZER_LOG_UNSORTED_DELETED' => 'Total unsorted: {n} deleted',
+	'OPTIMIZER_LOG_START' => 'Starting optimization procedure',
+	'OPTIMIZER_LOG_PROCESSING' => 'Processing {title} ({rule})',
+	'OPTIMIZER_LOG_BEFORE_OPTIMIZING' => 'Before optimizing: {n}',
+	'OPTIMIZER_LOG_REMOVING_OLD' => 'removing old ({days})',
+	'OPTIMIZER_LOG_AFTER_OPTIMIZING' => 'After optimizing: {n}',
+	'OPTIMIZER_LOG_DONE_TOTAL' => 'Optimization done. Total removed: {n}',
+	'OPTIMIZER_LOG_INTERVAL' => 'Interval {from} .. {to} (every {interval}s): removed {removed}',
+	'OPTIMIZER_LOG_FAILED' => 'Optimization failed: {error}',
 );
 
 foreach ($dictionary as $key => $value) {

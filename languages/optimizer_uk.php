@@ -70,6 +70,15 @@ $dictionary = array(
 	'OPTIMIZER_LOG_PERIOD_RECORDS' => 'записів за період: {n}',
 	'OPTIMIZER_LOG_ALREADY_OPTIMAL' => 'вже оптимально ({values} ~ {optimal}), пропускаємо',
 	'OPTIMIZER_LOG_REMOVED_STAGE' => 'видалено: {n}',
+	'OPTIMIZER_LOG_UNSORTED_DELETED' => 'Видалено нерозібраних записів: {n}',
+	'OPTIMIZER_LOG_START' => 'Запуск процедури оптимізації',
+	'OPTIMIZER_LOG_PROCESSING' => 'Обробка {title} ({rule})',
+	'OPTIMIZER_LOG_BEFORE_OPTIMIZING' => 'До оптимізації: {n}',
+	'OPTIMIZER_LOG_REMOVING_OLD' => 'видалення старих ({days})',
+	'OPTIMIZER_LOG_AFTER_OPTIMIZING' => 'Після оптимізації: {n}',
+	'OPTIMIZER_LOG_DONE_TOTAL' => 'Оптимізацію завершено. Усього видалено: {n}',
+	'OPTIMIZER_LOG_INTERVAL' => 'Інтервал {from} .. {to} (крок {interval} с): видалено {removed}',
+	'OPTIMIZER_LOG_FAILED' => 'Помилка оптимізації: {error}',
 );
 
 foreach ($dictionary as $key => $value) {

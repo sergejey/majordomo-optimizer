@@ -418,7 +418,7 @@ try {
 
     $optimizer->optimizeAll($RULE_ID);
 } catch (Throwable $e) {
-    DebMes('Optimization failed: ' . $e->getMessage(), 'optimizer');
+    DebMes(optimizer_text('OPTIMIZER_LOG_FAILED', 'Optimization failed: {error}', array('error' => $e->getMessage())), 'optimizer');
     opt_event('error', array('text' => get_class($e) . ': ' . $e->getMessage()));
 }
 
