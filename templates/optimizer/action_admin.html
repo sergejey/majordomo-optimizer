@@ -9,31 +9,31 @@
 <fieldset>
 
 <div class="form-group">
- <label><input type="checkbox" name="start_daily" value="1"[#if START_DAILY="1"#] checked[#endif#]> Run daily</label>
+ <label><input type="checkbox" name="start_daily" value="1"[#if START_DAILY="1"#] checked[#endif#]> <#LANG_OPTIMIZER_RUN_DAILY#></label>
 </div>
 
     <div class="form-group">
         <label class="control-label" for="start_time">
-            Start time (HH):
+            <#LANG_OPTIMIZER_START_TIME#>:
         </label>
         <input type="text" id="start_time" name="start_time" value="<#START_TIME#>" class="form-control">
     </div>
 
 <div class="form-group">
   <label class="control-label" for="auto_optimize">
-   Optimize history automatically when exceed:
+   <#LANG_OPTIMIZER_AUTO_OPTIMIZE#>:
   </label>
   <input type="text" id="auto_optimize" name="auto_optimize" value="<#AUTO_OPTIMIZE#>" class="form-control">
-   <span class="help-block">(set 0 to disable)</span>
+   <span class="help-block"><#LANG_OPTIMIZER_SET_0_DISABLE#></span>
  </div>
 
 
     <div class="form-group">
         <label class="control-label" for="keep_cached">
-            Keep cached files (days):
+            <#LANG_OPTIMIZER_KEEP_CACHED#>:
         </label>
         <input type="text" id="keep_cached" name="keep_cached" value="<#KEEP_CACHED#>" class="form-control">
-        <span class="help-block">(set 0 to keep all)</span>
+        <span class="help-block"><#LANG_OPTIMIZER_SET_0_KEEP_ALL#></span>
     </div>
 
 
